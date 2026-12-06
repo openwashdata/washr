@@ -13,8 +13,8 @@ The path of \code{.zenodo.json}, invisibly.
 \code{update_zenodo_json()} writes \code{.zenodo.json} at the package root. Zenodo
 reads this file when a GitHub release is archived and takes the metadata
 of the record from it: the resource type (Dataset), the community, the
-title, the description, the creators with their ORCID iDs, the license,
-the keywords and the version. Without the file, Zenodo files a data
+title, the description, the creators with their ORCID iDs, the
+contributors, the license, the keywords and the version. Without the file, Zenodo files a data
 package as Software in no community, because its GitHub integration reads
 only a few fields of \code{CITATION.cff}.
 
@@ -29,6 +29,7 @@ The sources are:\tabular{ll}{
    description \tab \code{Description} in DESCRIPTION, followed by a link to the package website when the package has one \cr
    upload_type \tab always \code{dataset} \cr
    creators \tab \code{Authors@R} roles \code{aut} and \code{cre}; ORCID and affiliation from the \code{comment} field \cr
+   contributors \tab \code{Authors@R} role \code{ctb}, for a person who is not among the creators; ORCID and affiliation from the \code{comment} field, and the \code{type} from its \code{zenodo_type} key, or else \code{Other}. Left out when no person has the role \cr
    license \tab \code{License} in DESCRIPTION, as the identifier Zenodo uses (e.g., \code{cc-by-4.0}) \cr
    keywords \tab \code{X-schema.org-keywords} in DESCRIPTION, comma separated \cr
    communities \tab \code{Config/washr/zenodo-community} in DESCRIPTION: \code{openwashdata} for an openwashdata package, none for another organisation until it sets one \cr
@@ -43,6 +44,25 @@ the release, and run the function again whenever DESCRIPTION changes.
 Set \code{Config/washr/zenodo-community} in DESCRIPTION to file the record in
 another community, to several (comma separated), or to \code{none} for no
 community.
+
+A person with the role \code{ctb} in \code{Authors@R} is credited on the Zenodo
+record as a contributor, without being an author of the citation:
+\code{CITATION.cff} and \code{inst/CITATION} name the roles \code{aut} and \code{cre} only.
+Zenodo gives every contributor a type from a fixed list. Name it in the
+\code{comment} field of the person, for example
+\code{comment = c(ORCID = "0000-0002-1825-0097", zenodo_type = "DataCollector")}.
+The types Zenodo accepts are \code{ContactPerson}, \code{DataCollector},
+\code{DataCurator}, \code{DataManager}, \code{Distributor}, \code{Editor},
+\code{HostingInstitution}, \code{Producer}, \code{ProjectLeader}, \code{ProjectManager},
+\code{ProjectMember}, \code{RegistrationAgency}, \code{RegistrationAuthority},
+\code{RelatedPerson}, \code{Researcher}, \code{ResearchGroup}, \code{RightsHolder},
+\code{Supervisor}, \code{Sponsor}, \code{WorkPackageLeader} and \code{Other}. Upper and lower
+case do not matter; the file carries the spelling of Zenodo. A person
+without the key gets the type \code{Other}, and any other value stops the run
+with the person named. A person who is also \code{aut} or \code{cre} is a creator
+only, and the key is not read for a creator. The roles \code{rev} and \code{fnd}
+are not written to the file. A package without a \code{ctb} person gets no
+\code{contributors} key, so its file stays as it was.
 
 The package website is the \code{url} in \verb{_pkgdown.yml}, or else the entry
 of the DESCRIPTION \code{URL} field on the pages domain (\code{github.io} unless

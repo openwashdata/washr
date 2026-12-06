@@ -316,6 +316,28 @@ test_that("the .zenodo.json item follows DESCRIPTION", {
   expect_match(quiet_check()$detail[quiet_check()$id == "zenodo_json"], "file missing")
 })
 
+test_that("the .zenodo.json item follows the ctb persons (#138)", {
+  readiness_fixture()
+  expect_identical(status_of(quiet_check(), "zenodo_json"), "pass")
+  authors <- desc::desc_get_authors()
+  desc::desc_set_authors(c(authors, utils::person("Sam", "Helper", role = "ctb")))
+  expect_identical(status_of(quiet_check(), "zenodo_json"), "fail")
+  suppressMessages(update_zenodo_json())
+  expect_identical(status_of(quiet_check(), "zenodo_json"), "pass")
+  # a new type makes the file differ again
+  desc::desc_set_authors(c(authors, utils::person("Sam", "Helper", role = "ctb",
+                                                  comment = c(zenodo_type = "Supervisor"))))
+  expect_identical(status_of(quiet_check(), "zenodo_json"), "fail")
+  suppressMessages(update_zenodo_json())
+  expect_identical(status_of(quiet_check(), "zenodo_json"), "pass")
+  # a type Zenodo does not know fails the item and the detail names the value
+  desc::desc_set_authors(c(authors, utils::person("Sam", "Helper", role = "ctb",
+                                                  comment = c(zenodo_type = "Enumerator"))))
+  wrong <- quiet_check()
+  expect_identical(status_of(wrong, "zenodo_json"), "fail")
+  expect_match(wrong$detail[wrong$id == "zenodo_json"], "Enumerator")
+})
+
 test_that("a subset of the report is a plain data frame (#82)", {
   readiness_fixture()
   unlink("CITATION.cff")

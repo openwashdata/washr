@@ -1,5 +1,9 @@
 # washr (development version)
 
+## New
+
+- `update_zenodo_json()`, and with it `update_citation()`, credits contributors on the Zenodo record. A person with the role `ctb` in `Authors@R` goes to the new `contributors` key of `.zenodo.json`, with the name, the ORCID iD and the affiliation as for a creator, and a `type`. The type comes from the new key `zenodo_type` in the `comment` field of the person, for example `comment = c(zenodo_type = "DataCollector")`, and is `Other` without it. Zenodo accepts 21 types, which the help page lists; any other value stops the run with the person named. A person who is also `aut` or `cre` is a creator only. The roles `rev` and `fnd` are not written. `CITATION.cff` and `inst/CITATION` are unchanged: they name the roles `aut` and `cre`. A package without a `ctb` person gets no `contributors` key and its file stays byte for byte as it was. A package with `ctb` persons gets a new `.zenodo.json`: `check_publication_readiness()` reports the `zenodo_json` item as differing until `update_citation()` runs again (#138).
+
 # washr 1.3.0
 
 ## New

@@ -35,7 +35,8 @@ the citation files without a DOI or badge.
 
 The same run writes \code{.zenodo.json} through \code{\link[=update_zenodo_json]{update_zenodo_json()}}, so the
 metadata Zenodo reads at release time comes from the same DESCRIPTION as
-the citation files.
+the citation files. A person with the role \code{ctb} is credited there as a
+contributor; the citation files name the roles \code{aut} and \code{cre} only.
 }
 \details{
 When the data comes from a published article, list the article DOI in

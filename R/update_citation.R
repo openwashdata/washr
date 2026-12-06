@@ -10,7 +10,8 @@
 #'
 #' The same run writes `.zenodo.json` through [update_zenodo_json()], so the
 #' metadata Zenodo reads at release time comes from the same DESCRIPTION as
-#' the citation files.
+#' the citation files. A person with the role `ctb` is credited there as a
+#' contributor; the citation files name the roles `aut` and `cre` only.
 #'
 #' @details
 #' When the data comes from a published article, list the article DOI in
