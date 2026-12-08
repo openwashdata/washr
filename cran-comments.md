@@ -1,5 +1,14 @@
 ## Version 1.3.1
 
+This is a resubmission. The first submission of 1.3.1 failed the incoming
+pre-test on Windows (r-devel-windows-x86_64) with 12 test failures in one
+check, `check_publication_readiness()` item `version_follows_data`. The
+item compared the path of the package with the path git reports for the
+top of the repository, and the two were written differently on that
+machine. It now asks git for the position of the package inside its
+repository, which needs no path comparison. The tests that set up a git
+repository are skipped on CRAN.
+
 Minor release. The maintainer is unchanged. It includes the changes of
 1.2.1, 1.2.2 and 1.3.0, which were released on GitHub only; the version
 on CRAN is 1.2.0. Since 1.3.0 only the README (package logo) and files
