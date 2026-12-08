@@ -522,9 +522,11 @@ readiness_version_follows_data <- function(ctx) {
     return(readiness_na("package directory is not a git repository"))
   }
   # A package inside the repository of another project would be compared
-  # with the tags of that project.
-  top <- ctx$git("rev-parse", "--show-toplevel")
-  if (!length(top) || !same_directory(top[1], ctx$path)) {
+  # with the tags of that project. git prints the path of the package inside
+  # its repository, which is empty at the root; comparing two absolute paths
+  # fails where git and R write the same directory in different ways.
+  prefix <- ctx$git("rev-parse", "--show-prefix")
+  if (any(nzchar(trimws(prefix)))) {
     return(readiness_na("the package is not the root of its git repository"))
   }
   found <- ctx$git("rev-parse", "--verify", "--quiet",
@@ -578,14 +580,6 @@ readiness_version_follows_data <- function(ctx) {
     length(changed), tag, version, paste(shown, collapse = ", "),
     if (more > 0) sprintf(" and %d more", more) else ""
   ))
-}
-
-# Two paths that name the same directory, symbolic links resolved.
-same_directory <- function(a, b) {
-  norm <- function(x) normalizePath(x, winslash = "/", mustWork = FALSE)
-  a <- norm(a)
-  b <- norm(b)
-  if (.Platform$OS.type == "windows") identical(tolower(a), tolower(b)) else identical(a, b)
 }
 
 # Whether two .rda files hold the same objects with the same values.

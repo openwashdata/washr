@@ -452,6 +452,8 @@ release_repo <- function() {
 }
 
 test_that("version_follows_data fails when data change on a release version (#163)", {
+  # The git setup of a check machine is not ours to rely on.
+  skip_on_cran()
   skip_if(Sys.which("git") == "", "git is not available")
   readiness_fixture()
   git <- release_repo()
@@ -497,6 +499,8 @@ test_that("version_follows_data fails when data change on a release version (#16
 })
 
 test_that("version_follows_data is not applicable when it cannot be decided (#163)", {
+  # The git setup of a check machine is not ours to rely on.
+  skip_on_cran()
   skip_if(Sys.which("git") == "", "git is not available")
   readiness_fixture()
   desc::desc_set(Version = "1.0.0")
