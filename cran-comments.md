@@ -1,8 +1,9 @@
-## Version 1.3.0
+## Version 1.3.1
 
 Minor release. The maintainer is unchanged. It includes the changes of
-1.2.1 and 1.2.2, which were released on GitHub only; the version on CRAN
-is 1.2.0.
+1.2.1, 1.2.2 and 1.3.0, which were released on GitHub only; the version
+on CRAN is 1.2.0. Since 1.3.0 only the README (package logo) and files
+outside the build changed.
 
 ### Changes
 
