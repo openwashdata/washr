@@ -3,8 +3,14 @@
 ## washr 1.3.1
 
 The version submitted to CRAN. It carries 1.2.1, 1.2.2 and 1.3.0, which
-were released on GitHub only. No function changed since 1.3.0.
+were released on GitHub only. Since 1.3.0 one check changed.
 
+- [`check_publication_readiness()`](https://openwashdata.github.io/washr/reference/check_publication_readiness.md):
+  the item `version_follows_data` asks git for the position of the
+  package inside its repository and no longer compares two paths. On
+  Windows machines where git and R write the same folder in different
+  ways, the item reported “the package is not the root of its git
+  repository” for a package that is the root.
 - The washr site carries the openwashdata brand, and the README shows
   the package logo.
 - The scaffold check runs against pkgreview 1.8.0.
