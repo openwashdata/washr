@@ -1,4 +1,9 @@
-# washr (development version)
+# washr 1.3.1
+
+The version submitted to CRAN. It carries 1.2.1, 1.2.2 and 1.3.0, which were released on GitHub only. No function changed since 1.3.0.
+
+- The washr site carries the openwashdata brand, and the README shows the package logo.
+- The scaffold check runs against pkgreview 1.8.0.
 
 # washr 1.3.0
 
