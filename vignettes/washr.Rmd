@@ -183,6 +183,8 @@ With a DOI the function also adds the DOI badge to the README and rebuilds it an
 
 The same call writes `.zenodo.json` from `DESCRIPTION`. Zenodo reads this file when it archives a GitHub release and takes the resource type (Dataset), the community, the creators and the license from it. Commit the file before you create the release. `update_zenodo_json()` writes it on its own.
 
+A person with the role `ctb` in `Authors@R` is credited on the Zenodo record as a contributor and is not an author of the citation. Zenodo gives each contributor a type from a fixed list, such as `DataCollector`, `DataCurator` or `Supervisor`. Name it in the `comment` field of the person, `comment = c(zenodo_type = "DataCollector")`; without it the type is `Other`. The help page of `update_zenodo_json()` lists the types.
+
 Once the DOI is on file, `data_availability_statement()` drafts the text for the authors of an article that uses the data: the reference list entry in APA style, the data availability statement and the in-text citation. Name the data the article uses with `subject`; when some data was left out of the package, write one sentence that says what and why into `Config/washr/withheld` in `DESCRIPTION`, and the statement ends with it.
 
 ```{r}

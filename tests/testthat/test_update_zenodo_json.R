@@ -1,8 +1,8 @@
 options(usethis.quiet = TRUE)
 
 # A data package with a person who has an ORCID and an affiliation, a person
-# with two given names, an organisation as author, and a contributor and a
-# funder that do not belong among the creators.
+# with two given names, an organisation as author, a contributor, who goes
+# to the contributors (#138), and a funder, who is left out.
 create_zenodo_fixture <- function(env = parent.frame()) {
   create_local_package(env = env)
   rlang::local_interactive(FALSE, frame = env)
@@ -36,8 +36,8 @@ test_that("update_zenodo_json() derives the deposit metadata from DESCRIPTION (#
   suppressMessages(update_zenodo_json())
   z <- read_zenodo_json()
   expect_identical(names(z), c("title", "description", "upload_type", "creators",
-                               "license", "keywords", "version", "communities",
-                               "related_identifiers"))
+                               "contributors", "license", "keywords", "version",
+                               "communities", "related_identifiers"))
   expect_identical(z$title, "Trips and trucks in Kampala")
   expect_match(z$description, "^<p>Faecal sludge logistics data from Kampala. Two tables.</p>")
   expect_identical(z$upload_type, "dataset")
@@ -59,6 +59,179 @@ test_that("creators are the aut and cre roles, with ORCID and affiliation (#56)"
                                        orcid = "0000-0001-5109-3700"))
   # an organisation has no family name and keeps its name as it is
   expect_identical(creators[[3]], list(name = "Kampala Capital City Authority"))
+})
+
+test_that("ctb persons are contributors with name, type, affiliation and ORCID (#138)", {
+  create_zenodo_fixture()
+  suppressMessages(update_zenodo_json())
+  z <- read_zenodo_json()
+  # the key follows the creators
+  expect_identical(names(z)[4:5], c("creators", "contributors"))
+  # without a zenodo_type the type is Other; the funder is not a contributor
+  expect_identical(z$contributors, list(list(name = "Helper, Sam", type = "Other")))
+
+  desc::desc_set_authors(c(
+    utils::person("Jane", "Doe", role = c("aut", "cre")),
+    utils::person("Sam", "Helper", role = "ctb",
+                  comment = c(ORCID = "https://orcid.org/0000-0001-5109-3700",
+                              affiliation = "Makerere University",
+                              zenodo_type = "DataCollector")),
+    utils::person(c("Ana", "María"), "Götsch", role = "ctb",
+                  comment = c(zenodo_type = "Supervisor")),
+    utils::person("Kampala Capital City Authority", role = "ctb",
+                  comment = c(zenodo_type = "HostingInstitution")),
+    utils::person("Pat", "Plain", role = "ctb")
+  ))
+  suppressMessages(update_zenodo_json())
+  expect_identical(read_zenodo_json()$contributors, list(
+    list(name = "Helper, Sam", type = "DataCollector",
+         affiliation = "Makerere University", orcid = "0000-0001-5109-3700"),
+    list(name = "Götsch, Ana María", type = "Supervisor"),
+    list(name = "Kampala Capital City Authority", type = "HostingInstitution"),
+    list(name = "Plain, Pat", type = "Other")
+  ))
+})
+
+test_that("zenodo_type is one of Zenodo's contributor types, in Zenodo's spelling (#138)", {
+  expect_length(zenodo_contributor_types, 21)
+  expect_false(anyDuplicated(zenodo_contributor_types) > 0)
+  expect_true(all(c("Other", "Supervisor", "DataCollector", "DataCurator",
+                    "ProjectMember", "Researcher") %in% zenodo_contributor_types))
+  # every type of the list is accepted
+  persons <- do.call(c, lapply(seq_along(zenodo_contributor_types), function(i) {
+    utils::person("Person", paste0("N", i), role = "ctb",
+                  comment = c(zenodo_type = zenodo_contributor_types[[i]]))
+  }))
+  types <- vapply(zenodo_contributors(persons), function(x) x$type, character(1))
+  expect_identical(types, zenodo_contributor_types)
+  # upper and lower case and surrounding spaces do not matter
+  loose <- utils::person("Sam", "Helper", role = "ctb",
+                         comment = c(zenodo_type = " datacollector "))
+  expect_identical(zenodo_contributors(loose)[[1]]$type, "DataCollector")
+})
+
+test_that("an unknown zenodo_type stops the run and names the person (#138)", {
+  create_zenodo_fixture()
+  suppressMessages(update_zenodo_json())
+  before <- tools::md5sum(".zenodo.json")
+  desc::desc_set_authors(c(
+    utils::person("Jane", "Doe", role = c("aut", "cre")),
+    utils::person("Sam", "Helper", role = "ctb", comment = c(zenodo_type = "Enumerator"))
+  ))
+  expect_error(update_zenodo_json(), "Enumerator.*not a contributor type of Zenodo")
+  expect_error(update_zenodo_json(), "Helper, Sam")
+  expect_error(update_zenodo_json(), "DataCollector")
+  # the file on disk is untouched
+  expect_identical(tools::md5sum(".zenodo.json"), before)
+})
+
+test_that("a person who is also aut or cre is a creator only (#138)", {
+  create_zenodo_fixture()
+  desc::desc_set_authors(c(
+    utils::person("Jane", "Doe", role = c("aut", "ctb"),
+                  comment = c(zenodo_type = "Supervisor")),
+    utils::person("Max", "Keeper", role = c("cre", "ctb")),
+    utils::person("Sam", "Helper", role = "ctb")
+  ))
+  suppressMessages(update_zenodo_json())
+  z <- read_zenodo_json()
+  # the zenodo_type of a creator is not read and not written
+  expect_identical(z$creators, list(list(name = "Doe, Jane"), list(name = "Keeper, Max")))
+  expect_identical(z$contributors, list(list(name = "Helper, Sam", type = "Other")))
+  # a zenodo_type that Zenodo does not know is no error for a creator
+  desc::desc_set_authors(utils::person("Jane", "Doe", role = c("aut", "cre", "ctb"),
+                                       comment = c(zenodo_type = "Enumerator")))
+  suppressMessages(update_zenodo_json())
+  expect_null(read_zenodo_json()$contributors)
+})
+
+test_that("rev and fnd are neither creators nor contributors (#138)", {
+  create_zenodo_fixture()
+  desc::desc_set_authors(c(
+    utils::person("Jane", "Doe", role = c("aut", "cre")),
+    utils::person("Rita", "Reader", role = "rev", comment = c(zenodo_type = "Editor")),
+    utils::person("Global Health Engineering, ETH Zurich", role = "fnd"),
+    utils::person("Carl", "Holder", role = "cph"),
+    utils::person("Sam", "Helper", role = c("ctb", "rev"))
+  ))
+  suppressMessages(update_zenodo_json())
+  z <- read_zenodo_json()
+  expect_identical(z$creators, list(list(name = "Doe, Jane")))
+  # rev next to ctb does not take the person out
+  expect_identical(z$contributors, list(list(name = "Helper, Sam", type = "Other")))
+})
+
+test_that("a package without ctb persons keeps its file byte for byte (#138)", {
+  pkg <- create_zenodo_fixture()
+  no_ctb <- c(
+    utils::person("Jane", "Doe", email = "jane@example.org", role = c("aut", "cre"),
+                  comment = c(ORCID = "0000-0002-1825-0097", affiliation = "ETH Zurich")),
+    utils::person("Global Health Engineering, ETH Zurich", role = "fnd")
+  )
+  desc::desc_set_authors(no_ctb)
+  suppressMessages(update_zenodo_json())
+  # the whole file as washr 1.3.0 wrote it for this package
+  repo <- paste0("https://github.com/openwashdata/", pkg)
+  site <- paste0("https://openwashdata.github.io/", pkg, "/")
+  expected <- paste0(paste(c(
+    '{',
+    '  "title": "Trips and trucks in Kampala",',
+    paste0('  "description": "<p>Faecal sludge logistics data from Kampala. Two tables.</p>',
+           '<p>Explore the data on a curated website: <a href=\\"', site, '\\">', site, '</a></p>",'),
+    '  "upload_type": "dataset",',
+    '  "creators": [',
+    '    {',
+    '      "name": "Doe, Jane",',
+    '      "affiliation": "ETH Zurich",',
+    '      "orcid": "0000-0002-1825-0097"',
+    '    }',
+    '  ],',
+    '  "license": "cc-by-4.0",',
+    '  "keywords": ["sanitation", "faecal sludge", "Kampala"],',
+    '  "version": "0.0.0.9000",',
+    '  "communities": [',
+    '    {',
+    '      "identifier": "openwashdata"',
+    '    }',
+    '  ],',
+    '  "related_identifiers": [',
+    '    {',
+    paste0('      "identifier": "', repo, '",'),
+    '      "relation": "isSupplementTo"',
+    '    },',
+    '    {',
+    paste0('      "identifier": "', site, '",'),
+    '      "relation": "isDocumentedBy",',
+    '      "resource_type": "other"',
+    '    }',
+    '  ]',
+    '}'
+  ), collapse = "\n"), "\n")
+  # jsonlite writes the slash of a closing tag escaped
+  expected <- gsub("</", "<\\/", expected, fixed = TRUE)
+  bytes <- readBin(".zenodo.json", "raw", file.size(".zenodo.json"))
+  expect_identical(bytes, charToRaw(expected))
+  # a ctb person changes nothing but the contributors key
+  before <- read_zenodo_json()
+  desc::desc_set_authors(c(no_ctb, utils::person("Sam", "Helper", role = "ctb")))
+  suppressMessages(update_zenodo_json())
+  after <- read_zenodo_json()
+  expect_identical(after[names(after) != "contributors"], before)
+})
+
+test_that("CITATION.cff and inst/CITATION name no ctb person (#138)", {
+  create_zenodo_fixture()
+  local_mocked_bindings(fetch_doi_csl = function(doi) NULL)
+  desc::desc_set_authors(c(
+    utils::person("Jane", "Doe", email = "jane@example.org", role = c("aut", "cre")),
+    utils::person("Sam", "Helper", role = "ctb", comment = c(zenodo_type = "DataCollector"))
+  ))
+  suppressWarnings(suppressMessages(update_citation(build = FALSE)))
+  expect_identical(read_zenodo_json()$contributors,
+                   list(list(name = "Helper, Sam", type = "DataCollector")))
+  cited <- c(readLines("CITATION.cff"), readLines(file.path("inst", "CITATION")))
+  expect_true(any(grepl("Doe", cited)))
+  expect_false(any(grepl("Helper|zenodo_type|DataCollector", cited)))
 })
 
 test_that("the file is UTF-8 with LF line endings and a trailing newline (#56)", {
