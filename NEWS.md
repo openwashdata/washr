@@ -1,4 +1,4 @@
-# washr (development version)
+# washr 1.3.2
 
 ## Fixed
 
