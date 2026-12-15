@@ -50,7 +50,7 @@ tags <- tryCatch(system2("git", c("ls-remote", "--tags", "origin"), stdout = TRU
                  error = function(e) character())
 has_tag <- any(grepl(paste0("refs/tags/v", version0, "$"), tags))
 res$version <- version0; res$has_tag <- has_tag; res$dev_version <- dev_version
-if (!dev_version && !has_tag) note("no tag v", version0, " on GitHub: the download links in the metadata lead nowhere until the tag exists")
+if (!dev_version && !has_tag) note("no tag v", version0, " on GitHub: the download links in the metadata point at main until the tag exists")
 
 # 1 the X-schema.org fields, only where the package has none
 inp <- utils::read.csv(inputs, stringsAsFactors = FALSE, na.strings = character())
