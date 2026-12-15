@@ -8,7 +8,8 @@ out_dir <- normalizePath(args[[3]]); unconfirmed <- "--with-unconfirmed" %in% ar
 # 1.3.2 is the first version that points the download links at the release
 # tag only once the tag exists; 26 of the 49 packages have no tag for the
 # version on their main branch.
-stopifnot(utils::packageVersion("washr") >= "1.3.2")
+# WASHR_PASS_MIN lowers the floor for a dry run with a build of the dev branch.
+stopifnot(utils::packageVersion("washr") >= Sys.getenv("WASHR_PASS_MIN", "1.3.2"))
 setwd(pkg_dir)
 pkg <- unname(read.dcf("DESCRIPTION", fields = "Package")[[1]])
 res <- list(package = pkg, washr = as.character(utils::packageVersion("washr")),
