@@ -943,7 +943,23 @@ readiness_site_jsonld <- function(ctx) {
   embedded <- embedded_jsonld(ctx$lines(head))
   if (is.null(embedded)) return(readiness_result(FALSE, paste(head, "carries no JSON-LD")))
   same <- identical(paste(ctx$lines(file), collapse = "\n"), embedded)
-  readiness_result(same, if (same) "equal to the page head" else "differs from the page head")
+  if (!same) return(readiness_result(FALSE, "differs from the page head"))
+  # The download links follow the release tag once it exists; a file written
+  # before the release still points at the main branch.
+  version <- ctx$field("Version")
+  links <- grep("\"contentUrl\"", ctx$lines(file), value = TRUE)
+  if (is.na(version) || !length(links)) return(readiness_result(TRUE, "equal to the page head"))
+  ref <- download_ref(version, ctx$path)
+  current <- all(grepl(paste0("/", ref, "/inst/extdata/"), links, fixed = TRUE))
+  if (!current) {
+    return(readiness_result(FALSE, sprintf(
+      "equal to the page head, but the download links do not point at %s; run update_metadata()", ref)))
+  }
+  waiting <- !identical(ref, release_ref(version))
+  readiness_result(TRUE, if (waiting) {
+    sprintf("equal to the page head; the download links point at main until the tag %s exists",
+            release_ref(version))
+  } else "equal to the page head")
 }
 
 readiness_pkgdown_brand <- function(ctx) {

@@ -34,6 +34,12 @@
 #' file is written only when its content changed. Neither is shipped in the
 #' package tarball.
 #'
+#' The download links of a release (`contentUrl`) point at its tag
+#' `v<version>`, so a citation of that version gets the same files later. As
+#' long as the repository carries no such tag, they point at the main branch,
+#' and the function says so; run it again after the release. A development
+#' version always points at the main branch.
+#'
 #' @param quiet Logical. Suppress the messages and the report of blank
 #'   fields. Defaults to `FALSE`, or to `TRUE` when `options(washr.quiet = TRUE)`
 #'   is set.

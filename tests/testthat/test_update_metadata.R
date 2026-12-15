@@ -221,6 +221,40 @@ test_that("update_metadata() pins the download URLs of a release to its tag (#13
   expect_false(any(grepl("/main/", urls, fixed = TRUE)))
 })
 
+test_that("the download URLs of a release wait for its tag", {
+  # The git setup of a check machine is not ours to rely on.
+  skip_on_cran()
+  skip_if(Sys.which("git") == "", "git is not available")
+  pkg <- create_metadata_fixture()
+  desc::desc_set_version("1.2.0")
+  git <- function(...) {
+    system2("git", c("-c", "user.name=washr", "-c", "user.email=washr@example.org", ...),
+            stdout = FALSE, stderr = FALSE)
+  }
+  git("init", "-q")
+  git("add", "-A")
+  git("commit", "-q", "-m", "unreleased")
+  expect_false(git_has_tag(".", "v1.2.0"))
+  expect_identical(download_ref("1.2.0"), "main")
+  expect_message(d <- update_metadata(), "No tag")
+  urls <- vapply(d$distribution, function(x) x$contentUrl, character(1))
+  expect_true(all(grepl(paste0("openwashdata/", pkg, "/main/inst/extdata/"), urls, fixed = TRUE)))
+
+  git("tag", "v1.2.0")
+  expect_true(git_has_tag(".", "v1.2.0"))
+  d <- suppressMessages(update_metadata())
+  urls <- vapply(d$distribution, function(x) x$contentUrl, character(1))
+  expect_true(all(grepl(paste0("openwashdata/", pkg, "/v1.2.0/inst/extdata/"), urls, fixed = TRUE)))
+  # a development version never asks git
+  expect_identical(download_ref("1.2.0.9000"), "main")
+})
+
+test_that("download_ref() keeps the tag where git cannot decide", {
+  create_metadata_fixture()
+  expect_true(is.na(git_has_tag(".", "v1.2.0")))
+  expect_identical(download_ref("1.2.0"), "v1.2.0")
+})
+
 test_that("release_ref() follows the rule of the README template (#137)", {
   expect_identical(release_ref("1.0.0"), "v1.0.0")
   expect_identical(release_ref("10.2.33"), "v10.2.33")
