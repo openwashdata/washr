@@ -434,6 +434,37 @@ test_that("publisher_ror passes on a ROR in the parent organisations and is not 
   expect_identical(status_of(result, "publisher_ror"), "na")
 })
 
+test_that("site_jsonld follows the release tag for the download links", {
+  skip_on_cran()
+  skip_if(Sys.which("git") == "", "git is not available")
+  readiness_fixture()
+  git <- function(...) {
+    system2("git", c("-c", "user.name=washr", "-c", "user.email=washr@example.org", ...),
+            stdout = FALSE, stderr = FALSE)
+  }
+  detail <- function(result) result$detail[result$id == "site_jsonld"]
+  desc::desc_set(Version = "1.0.0")
+  dir.create(file.path("inst", "extdata"), recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(data.frame(id = 1:3), file.path("inst", "extdata", "trips.csv"), row.names = FALSE)
+  git("init", "-q")
+  suppressMessages(update_metadata())
+  git("add", "-A")
+  git("commit", "-q", "-m", "unreleased")
+  result <- quiet_check()
+  expect_identical(status_of(result, "site_jsonld"), "pass")
+  expect_match(detail(result), "until the tag v1.0.0 exists", fixed = TRUE)
+
+  # the tag arrives: the file written before it is out of date
+  git("tag", "v1.0.0")
+  result <- quiet_check()
+  expect_identical(status_of(result, "site_jsonld"), "fail")
+  expect_match(detail(result), "do not point at v1.0.0", fixed = TRUE)
+  suppressMessages(update_metadata())
+  result <- quiet_check()
+  expect_identical(status_of(result, "site_jsonld"), "pass")
+  expect_identical(detail(result), "equal to the page head")
+})
+
 # The fixture as a git repository on the release 1.0.0, tagged v1.0.0.
 release_repo <- function() {
   git <- function(...) {

@@ -1,3 +1,9 @@
+# washr 1.3.2
+
+## Fixed
+
+- `update_metadata()` points the download links of the JSON-LD (`contentUrl`) at the release tag `v<version>` only once the repository carries that tag. Before, a release version without its tag got links that lead nowhere: during the preparation of a release, and for good in a package whose version was set on the main branch without a release. Until the tag exists the links point at the main branch and the function says so; the run after the release, which the DOI step makes anyway, pins them. Where git cannot decide (no repository, a shallow clone without the tag), the links follow the version as before. `check_publication_readiness()` reports the state in the item `site_jsonld`: it passes with a note while the tag is missing, and fails when the tag exists and the links still point elsewhere.
+
 # washr 1.3.1
 
 The version submitted to CRAN. It carries 1.2.1, 1.2.2 and 1.3.0, which were released on GitHub only. Since 1.3.0 one check changed.

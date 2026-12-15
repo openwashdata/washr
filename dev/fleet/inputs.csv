@@ -1,0 +1,20 @@
+package,keywords,spatial,temporal,based_on,based_on_confirmed
+artesianwells,,Malawi,,,no
+basisghana,,"Northern, Upper West, Upper East, Volta and Central Regions, Ghana",,,no
+biogasoutcomesmalawi,"open data, washdata, biogas, energy, interviews, qualitative data, Malawi","Southern Region, Malawi",2021-05-31/2022-12-12,"10.1111/1477-8947.70072, 10.1057/s41599-022-01396-x",yes
+boreholeforensicspumpingtest,"open data, washdata, boreholes, pumping test, groundwater, water quality, Malawi",Malawi,2018-10-09/2025-01-29,,no
+boreholefuncmwi,"open data, washdata, boreholes, handpumps, functionality, water supply, Karonga, Malawi","Wasambo, Karonga District, Malawi",2023-05-03/2023-05-23,,no
+boreholelabdata,,Malawi,2017/2019,,no
+chckapmalawi,,Malawi,,,no
+cleanteamghana,,"Kumasi, Ghana",2019-06-13/2020-01-24,10.2166/washdev.2022.013,yes
+dowaodfsurvey,,"Dowa and Ntchisi Districts, Malawi",2019-07-01,,no
+drillingdata,,Malawi,2018/2024,,no
+ds4owdanalytics,"open data, washdata, data science education, course evaluation, website analytics",Global,2023-08-02/2025-01-08,,no
+floodchlorinationsurvey,"open data, washdata, flood response, handpumps, rehabilitation, chlorination, Mulanje, Malawi","Mulanje District, Malawi",2019-06-10/2020-06-15,,no
+fslogisticskampala,"open data, washdata, faecal sludge management, emptying and transport, GPS tracking, sanitation, Kampala, Uganda","Kampala, Uganda",2015-03-30/2015-06-25,10.3390/su9020194,yes
+fsmglobal,,,,10.1016/j.jenvman.2021.112612,yes
+gdho,"open data, humanitarian organisations, humanitarian aid, global database",Global,2008/2022,,no
+rwpfunctionality,,,,10.1029/2023WR034679,yes
+solidwastekampala,,,,10.3389/fenvs.2026.1889921,yes
+washinvestments,,,,10.2166/washdev.2023.004,yes
+washmalawi,,Malawi,2018/2023,,no

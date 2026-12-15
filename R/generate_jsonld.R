@@ -119,7 +119,12 @@ build_dataset_jsonld <- function(path = ".") {
   }
 
   # Distributions from the files that exist in inst/extdata
-  dist <- distributions_jsonld(path, datasets, org, repo, ref = release_ref(version))
+  ref <- download_ref(version, path)
+  if (!identical(ref, release_ref(version))) {
+    ui_info(paste0("No tag {.val {release_ref(version)}} in this repository yet: the download links ",
+                   "point at the main branch. Run {.fun update_metadata} again after the release."))
+  }
+  dist <- distributions_jsonld(path, datasets, org, repo, ref = ref)
   if (length(dist$distribution) == 0) {
     note_blank("distribution", "export the datasets to inst/extdata (csv, xlsx, csv.gz)")
   }
@@ -307,6 +312,38 @@ distributions_jsonld <- function(path, datasets, org, repo, ref = "main") {
 # runs in the data package, so it carries its own copy of the pattern.
 release_ref <- function(version) {
   if (grepl("^[0-9]+\\.[0-9]+\\.[0-9]+$", version)) paste0("v", version) else "main"
+}
+
+# The git ref the download links of a version point at. A release links its
+# own tag, but only once the tag exists: a release version that sits on the
+# main branch without its tag would get links that lead nowhere. Until then
+# the links point at the main branch, and the run after the release pins
+# them. Where git cannot decide, the rule of release_ref() holds.
+download_ref <- function(version, path = ".") {
+  ref <- release_ref(version)
+  if (identical(ref, "main")) return(ref)
+  if (isFALSE(git_has_tag(path, ref))) "main" else ref
+}
+
+# TRUE when the repository of the package carries the tag, FALSE when it does
+# not, NA when git cannot decide: no git, no repository, a package inside the
+# repository of another project, or a shallow clone that lacks the tag.
+git_has_tag <- function(path, tag) {
+  git <- function(...) {
+    tryCatch(
+      system2("git", c("-C", shQuote(path), ...), stdout = TRUE, stderr = FALSE),
+      warning = function(w) character(), error = function(e) character()
+    )
+  }
+  inside <- git("rev-parse", "--is-inside-work-tree")
+  if (!(length(inside) && identical(trimws(inside[1]), "true"))) return(NA)
+  if (any(nzchar(trimws(git("rev-parse", "--show-prefix"))))) return(NA)
+  found <- git("rev-parse", "--verify", "--quiet",
+               shQuote(paste0("refs/tags/", tag, "^{commit}")))
+  if (length(found)) return(TRUE)
+  shallow <- git("rev-parse", "--is-shallow-repository")
+  if (length(shallow) && identical(trimws(shallow[1]), "true")) return(NA)
+  FALSE
 }
 
 mime_type <- function(file) {

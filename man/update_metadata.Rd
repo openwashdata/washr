@@ -49,6 +49,12 @@ site, so the metadata has its own address (\verb{<site>/metadata.jsonld}) for
 tools that read files rather than page heads; the README links it. Each
 file is written only when its content changed. Neither is shipped in the
 package tarball.
+
+The download links of a release (\code{contentUrl}) point at its tag
+\verb{v<version>}, so a citation of that version gets the same files later. As
+long as the repository carries no such tag, they point at the main branch,
+and the function says so; run it again after the release. A development
+version always points at the main branch.
 }
 \examples{
 \dontrun{
