@@ -81,12 +81,10 @@ step("update_description", washr::update_description())
 readme0 <- if (file.exists("README.Rmd")) readLines("README.Rmd", warn = FALSE)
 step("update_citation", washr::update_citation(build = FALSE))
 if (!is.null(readme0)) {
-  readme1 <- readLines("README.Rmd", warn = FALSE)
-  badge <- function(x) sum(grepl("zenodo.org/badge", x, fixed = TRUE))
-  if (!identical(readme0, readme1)) {
-    if (badge(readme0) >= 1 && badge(readme1) > badge(readme0)) {
-      writeLines(readme0, "README.Rmd"); note("second DOI badge from update_citation() removed")
-    } else note("update_citation() changed README.Rmd")
+  # update_citation() rewrites the DOI badge of README.Rmd. The pass does not
+  # knit, so README.md would keep the old badge: README.Rmd stays as it was.
+  if (!identical(readme0, readLines("README.Rmd", warn = FALSE))) {
+    writeLines(readme0, "README.Rmd"); note("DOI badge change from update_citation() in README.Rmd taken back")
   }
 }
 step("update_metadata", washr::update_metadata())
