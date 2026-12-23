@@ -780,12 +780,41 @@ readiness_roxygen_docs <- function(ctx) {
   datasets <- names(ctx$datasets)
   if (length(datasets) == 0) return(readiness_na("no data object in data/"))
   missing <- datasets[!vapply(datasets, function(d) ctx$has("man", paste0(d, ".Rd")), logical(1))]
-  readiness_result(length(missing) == 0,
-                   if (length(missing)) {
-                     paste("no help page for:", paste(missing, collapse = ", "))
-                   } else {
-                     ""
-                   })
+  present <- setdiff(datasets, missing)
+  encoding <- ctx$field("Encoding")
+  broken <- unlist(lapply(present, function(d) {
+    problems <- check_rd_file(ctx$file("man", paste0(d, ".Rd")), encoding = encoding)
+    if (length(problems)) sprintf("%s.Rd (%s)", d, problems[[1]]) else character()
+  }))
+  details <- c(
+    if (length(missing)) paste("no help page for:", paste(missing, collapse = ", ")),
+    if (length(broken)) paste("Rd check failed for:", paste(broken, collapse = "; "))
+  )
+  readiness_result(length(missing) == 0 && length(broken) == 0,
+                   paste(details, collapse = "; "))
+}
+
+# Run tools::checkRd() on a help page and return parser warnings or checkRd
+# messages at severity >= -1 (matching R CMD check, ignoring style notes
+# such as a trailing period in \title).
+check_rd_file <- function(path, encoding = NA_character_) {
+  def_enc <- !is.na(encoding) && nzchar(trimws(encoding))
+  enc <- if (def_enc) trimws(encoding) else "ASCII"
+  res <- tryCatch(
+    suppressMessages(tools::checkRd(path, encoding = enc, def_enc = def_enc)),
+    error = function(e) e
+  )
+  if (inherits(res, "error")) {
+    return(trimws(strsplit(conditionMessage(res), "\n", fixed = TRUE)[[1]][[1]]))
+  }
+  msgs <- as.character(res)
+  if (!length(msgs)) return(character())
+  from_parse <- startsWith(msgs, "prepare_Rd")
+  levs <- suppressWarnings(as.numeric(sub("^checkRd: \\(([-0-9]+)\\).*$", "\\1", msgs)))
+  keep <- from_parse | (!is.na(levs) & levs >= -1)
+  msgs <- unique(msgs[keep])
+  vapply(msgs, function(m) trimws(strsplit(m, "\n", fixed = TRUE)[[1]][[1]]), character(1),
+         USE.NAMES = FALSE)
 }
 
 readiness_readme <- function(ctx) {

@@ -571,3 +571,28 @@ test_that("version_follows_data is not applicable when it cannot be decided (#16
   expect_identical(status_of(result, "version_follows_data"), "na")
   expect_match(detail(result), "no tag v1.0.0 in this shallow clone", fixed = TRUE)
 })
+
+test_that("roxygen_docs fails when a dataset help page fails tools::checkRd() (#176)", {
+  readiness_fixture()
+  writeLines(
+    c("\\name{trips}", "\\title{Trips}", "\\description{Desc}",
+      "\\format{\\describe{\\item{id}{Template ${name}}}}",
+      "\\source{Collected by hand}"),
+    file.path("man", "trips.Rd")
+  )
+  result <- quiet_check()
+  expect_identical(status_of(result, "roxygen_docs"), "fail")
+  expect_false(attr(result, "ready"))
+  expect_match(result$detail[result$id == "roxygen_docs"], "trips.Rd", fixed = TRUE)
+  expect_match(result$detail[result$id == "roxygen_docs"], "Lost braces", fixed = TRUE)
+
+  # A valid UTF-8 help page whose title ends in a period (style note -5) still passes
+  writeLines(
+    c("\\name{trips}", "\\title{Trips.}", "\\description{Volume in m\u00b3}",
+      "\\format{\\describe{\\item{id}{Template $\\{name\\}}}}",
+      "\\source{Collected by hand}"),
+    file.path("man", "trips.Rd"),
+    useBytes = FALSE
+  )
+  expect_identical(status_of(quiet_check(), "roxygen_docs"), "pass")
+})

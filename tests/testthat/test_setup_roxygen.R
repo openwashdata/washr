@@ -109,3 +109,66 @@ test_that("setup_roxygen() creates R/ on its first call (#144)", {
   expect_true(file.exists(file.path("R", "trips.R")))
   expect_identical(basename(written), "trips.R")
 })
+
+test_that("setup_roxygen() escapes markdown and Rd special characters in descriptions (#176)", {
+  skip_if_not_installed("roxygen2")
+  create_local_package()
+  rlang::local_interactive(FALSE)
+  d1 <- data.frame(
+    v1 = 1, v2 = 2, v3 = 3, v4 = 4, v5 = 5, v6 = 6, v7 = 7, v8 = 8
+  )
+  usethis::use_data(d1)
+  suppressMessages(setup_rawdata())
+  suppressMessages(setup_dictionary())
+  dict_path <- file.path("data-raw", "dictionary.csv")
+  dict <- utils::read.csv(dict_path)
+  dict$description <- c(
+    "From _H_01Check",
+    "Column a_b_ here",
+    "Start *star",
+    "End star*",
+    "Range [x] units",
+    "Share is 50% of total",
+    "Template ${name} value",
+    "Path C:\\path\\to\\file and `r 1+1`"
+  )
+  utils::write.csv(dict, dict_path, row.names = FALSE)
+
+  suppressMessages(setup_roxygen())
+  roxygen_lines <- readLines(file.path("R", "d1.R"))
+  expect_no_warning(suppressMessages(roxygen2::roxygenise()))
+  rd_path <- file.path("man", "d1.Rd")
+  expect_true(file.exists(rd_path))
+  expect_length(tools::checkRd(rd_path, encoding = "UTF-8", def_enc = TRUE), 0L)
+
+  txt <- paste(utils::capture.output(tools::Rd2txt(rd_path)), collapse = "\n")
+  expect_match(txt, "From _H_01Check", fixed = TRUE)
+  expect_match(txt, "Column a_b_ here", fixed = TRUE)
+  expect_match(txt, "Range [x] units", fixed = TRUE)
+  expect_match(txt, "Share is 50% of total", fixed = TRUE)
+  expect_match(txt, "Template ${name} value", fixed = TRUE)
+  expect_match(txt, "Path C:\\path\\to\\file and `r 1+1`", fixed = TRUE)
+
+  # Re-running with an unchanged dictionary does not rewrite the file
+  suppressMessages(setup_roxygen())
+  expect_identical(readLines(file.path("R", "d1.R")), roxygen_lines)
+})
+
+test_that("setup_roxygen() escapes Rd specials when roxygen markdown is disabled (#176)", {
+  skip_if_not_installed("roxygen2")
+  create_local_package()
+  rlang::local_interactive(FALSE)
+  desc::desc_set(Roxygen = "list(markdown = FALSE)")
+  d1 <- data.frame(a = 1, b = 2, c = 3)
+  usethis::use_data(d1)
+  suppressMessages(setup_rawdata())
+  suppressMessages(setup_dictionary())
+  dict_path <- file.path("data-raw", "dictionary.csv")
+  dict <- utils::read.csv(dict_path)
+  dict$description <- c("Share 50%", "Template ${name}", "Path C:\\a\\b")
+  utils::write.csv(dict, dict_path, row.names = FALSE)
+
+  suppressMessages(setup_roxygen())
+  expect_no_warning(suppressMessages(roxygen2::roxygenise()))
+  expect_length(tools::checkRd(file.path("man", "d1.Rd"), encoding = "UTF-8", def_enc = TRUE), 0L)
+})

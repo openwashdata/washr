@@ -98,7 +98,8 @@ generate_roxygen_docs <- function(input_file_path, output_file_path, df_name=NUL
       "i" = "Update {.path data-raw/dictionary.csv} first."
     ))
   }
-  body <- create_roxygen_body(dict)
+  markdown <- roxygen_markdown_enabled(dirname(dirname(output_file_path)))
+  body <- create_roxygen_body(dict, markdown = markdown)
   label <- paste0('"', df_name, '"')
   if (file.exists(output_file_path)) {
     # Re-run: regenerate only the @format block; the title and description
@@ -145,7 +146,7 @@ split_roxygen_file <- function(roxygen_file_path, df_name){
   list(head = lines[seq_len(fmt - 1)], tail = tail)
 }
 
-create_roxygen_body <- function(dict){
+create_roxygen_body <- function(dict, markdown = TRUE){
   # Create format line
   dataobj <- file.path("data", dict$file_name[1])
   n_rows <- nrow(load_object(dataobj)) #TODO: Load the data object
@@ -153,19 +154,19 @@ create_roxygen_body <- function(dict){
   format_line <- paste0("#' @format A tibble with ", n_rows," rows and ", n_vars," variables")
 
   # Create \describe block
-  block <- create_describe_block(dict)
+  block <- create_describe_block(dict, markdown = markdown)
   output <- c(format_line, block)
   return(output)
 }
 
-create_describe_block <- function(dict){
+create_describe_block <- function(dict, markdown = TRUE){
   block <- character()
   block <- c(block, paste0("#' ", "\\describe{"))
 
   # Iterate over input rows and create \item blocks
   for (i in seq_len(nrow(dict))) {
-    variable_name <- dict[i, "variable_name"]
-    description <- dict[i, "description"]
+    variable_name <- escape_roxygen_text(dict[i, "variable_name"], markdown = markdown)
+    description <- escape_roxygen_text(dict[i, "description"], markdown = markdown)
 
     # Create \item block
     item <- paste0("#'   ", "\\item{", variable_name, "}{", description, "}")
@@ -177,4 +178,51 @@ create_describe_block <- function(dict){
   # Close \describe block
   block <- c(block, "#' }")
   return(block)
+}
+
+roxygen_markdown_enabled <- function(path = ".") {
+  desc_path <- file.path(path, "DESCRIPTION")
+  if (!file.exists(desc_path) && file.exists("DESCRIPTION")) {
+    desc_path <- "DESCRIPTION"
+  }
+  if (!file.exists(desc_path)) return(TRUE)
+  md <- desc::desc_get_field("Config/roxygen2/markdown", default = NA_character_, file = desc_path)
+  if (!is.na(md)) return(tolower(trimws(md)) %in% c("true", "yes"))
+  roxygen_field <- desc::desc_get_field("Roxygen", default = NA_character_, file = desc_path)
+  if (is.na(roxygen_field)) return(FALSE)
+  grepl("\\bmarkdown\\s*=\\s*(TRUE|T)\\b", roxygen_field, perl = TRUE)
+}
+
+escape_roxygen_text <- function(x, markdown = TRUE) {
+  if (length(x) == 0) return(x)
+  x <- as.character(x)
+  na <- is.na(x)
+  # Collapse newlines so each \item{}{} stays on a single roxygen line
+  x <- gsub("\r\n|\r|\n", " ", x)
+  if (!markdown) {
+    x <- gsub("\\", "\\\\", x, fixed = TRUE)
+    x <- gsub("{", "\\{", x, fixed = TRUE)
+    x <- gsub("}", "\\}", x, fixed = TRUE)
+    x <- gsub("%", "\\%", x, fixed = TRUE)
+    x[na] <- NA_character_
+    return(x)
+  }
+  # Protect literal entity-like & sequences before introducing numeric entities
+  x <- gsub("&(?=#|[A-Za-z0-9]+;)", "&amp;", x, perl = TRUE)
+  # Escape backslashes first, then Rd braces and markdown link brackets:
+  # roxygen2 doubles every backslash except \[ and \] before running CommonMark
+  x <- gsub("\\", "\\\\", x, fixed = TRUE)
+  x <- gsub("{", "\\{", x, fixed = TRUE)
+  x <- gsub("}", "\\}", x, fixed = TRUE)
+  x <- gsub("[", "\\[", x, fixed = TRUE)
+  x <- gsub("]", "\\]", x, fixed = TRUE)
+  # Numeric entities prevent CommonMark emphasis, code spans, inline R
+  # evaluation (`r ...`), and raw HTML tags without backslash doubling
+  x <- gsub("(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])", "&#95;", x, perl = TRUE)
+  x <- gsub("*", "&#42;", x, fixed = TRUE)
+  x <- gsub("`", "&#96;", x, fixed = TRUE)
+  x <- gsub("<", "&#60;", x, fixed = TRUE)
+  x <- gsub(">", "&#62;", x, fixed = TRUE)
+  x[na] <- NA_character_
+  x
 }
